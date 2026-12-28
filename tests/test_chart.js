@@ -37,7 +37,7 @@ function chart() {
   };
   const context = vm.createContext({document});
   const source = fs.readFileSync(path.join(__dirname, "../static/app.js"), "utf8");
-  vm.runInContext(source.split("document.querySelectorAll('input[type=\"date\"]')")[0], context);
+  vm.runInContext(source.split("async function refresh()")[0], context);
   return {elements, rangeLabels, run: code => vm.runInContext(code, context)};
 }
 
@@ -83,4 +83,18 @@ test("single-day and empty charts render correctly", () => {
   run(`data = [[], []]; renderChart([{start:"2026-01-01", end:"2026-01-01"}, {start:"2025-12-01", end:"2025-12-01"}]);`);
   assert.equal(elements["chart-empty"].hidden, false);
   assert.equal(elements["chart-tooltip"].hidden, true);
+});
+
+test("period ranges use whole fixed-length steps across years and leap days", () => {
+  const {run} = chart();
+  run(`localToday.setTime(Date.parse("2024-03-01T00:00:00Z"));`);
+  for (const [days, expected] of [
+    [30, [{start:"2024-02-01", end:"2024-03-01"}, {start:"2024-01-02", end:"2024-01-31"}]],
+    [90, [{start:"2023-12-03", end:"2024-03-01"}, {start:"2023-09-04", end:"2023-12-02"}]],
+    [365, [{start:"2023-03-03", end:"2024-03-01"}, {start:"2022-03-03", end:"2023-03-02"}]],
+  ]) {
+    assert.deepEqual(JSON.parse(run(`periodDays = ${days}; periodOffsets = [0, 1]; JSON.stringify(ranges())`)), expected);
+    const stepped = JSON.parse(run(`periodOffsets = [1, 0]; JSON.stringify(ranges())`));
+    assert.deepEqual(stepped, [expected[1], expected[0]]);
+  }
 });

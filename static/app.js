@@ -6,23 +6,41 @@ const today = new Date();
 const localToday = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
 const iso = (day) => day.toISOString().slice(0, 10);
 const shift = (day, offset) => new Date(day.getTime() + offset * MS_DAY);
-const dateInput = (id) => document.getElementById(id);
 let data = [[], []];
 let displayedRanges;
+let periodDays = 30;
+let periodOffsets = [0, 1];
 
 function setPreset(days) {
-  const end = localToday;
-  const aStart = shift(end, 1 - days);
-  const bEnd = shift(aStart, -1);
-  dateInput("a-start").value = iso(aStart);
-  dateInput("a-end").value = iso(end);
-  dateInput("b-start").value = iso(shift(bEnd, 1 - days));
-  dateInput("b-end").value = iso(bEnd);
-  document.querySelectorAll(".preset").forEach((button) => button.classList.toggle("active", Number(button.dataset.days) === days));
+  periodDays = days;
+  periodOffsets = [0, 1];
+  updatePeriodControls();
 }
 
 function ranges() {
-  return ["a", "b"].map((id) => ({start: dateInput(`${id}-start`).value, end: dateInput(`${id}-end`).value}));
+  return periodOffsets.map((offset) => {
+    const end = shift(localToday, -offset * periodDays);
+    return {start: iso(shift(end, 1 - periodDays)), end: iso(end)};
+  });
+}
+
+function updatePeriodControls(busy = false) {
+  const dateFormat = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+  ranges().forEach((range, index) => {
+    const id = index === 0 ? "a" : "b";
+    $(`#${id}-position`).textContent = periodOffsets[index] === 0 ? "Latest period" : `${periodOffsets[index]} ${periodOffsets[index] === 1 ? "period" : "periods"} earlier`;
+    $(`#${id}-dates`).textContent = `${dateFormat.format(new Date(`${range.start}T00:00:00Z`))} – ${dateFormat.format(new Date(`${range.end}T00:00:00Z`))}`;
+  });
+  document.querySelectorAll(".preset").forEach((button) => {
+    const active = Number(button.dataset.days) === periodDays;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+    button.disabled = busy;
+  });
+  document.querySelectorAll(".period-step").forEach((button) => {
+    button.disabled = busy || (Number(button.dataset.direction) === -1 && periodOffsets[Number(button.dataset.period)] === 0);
+  });
+  $("#sync").disabled = busy;
 }
 
 function message(text, error = false) {
@@ -276,23 +294,25 @@ function render(selected) {
   renderTable();
 }
 
-document.querySelectorAll('input[type="date"]').forEach((input) => {
-  input.max = iso(localToday);
-  input.addEventListener("change", () => document.querySelectorAll(".preset").forEach((button) => button.classList.remove("active")));
-});
+async function refresh() {
+  updatePeriodControls(true);
+  message("Loading selected periods…");
+  try { await load(); message(""); } catch (error) { message(`Could not load selected periods: ${error.message}`, true); }
+  finally { updatePeriodControls(); }
+}
+
 document.querySelectorAll(".preset").forEach((button) => button.addEventListener("click", async () => {
   setPreset(Number(button.dataset.days));
-  try { await load(); message(""); } catch (error) { message(error.message, true); }
+  await refresh();
 }));
-$("#ranges").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  try { await load(); message(""); } catch (error) { message(error.message, true); }
-});
+document.querySelectorAll(".period-step").forEach((button) => button.addEventListener("click", async () => {
+  const index = Number(button.dataset.period);
+  periodOffsets[index] += Number(button.dataset.direction);
+  await refresh();
+}));
 $("#chart-metric").addEventListener("change", () => { if (displayedRanges) renderChart(displayedRanges); });
 $("#sync").addEventListener("click", async () => {
-  if (!$("#ranges").reportValidity()) return;
-  const controls = document.querySelectorAll("#ranges input, #ranges button, .preset");
-  controls.forEach((control) => { control.disabled = true; });
+  updatePeriodControls(true);
   message("Syncing both periods from Garmin. This may take a little while…");
   try {
     const result = await request("/api/sync", {method:"POST", headers:{"Content-Type":"application/json", "X-Sleep-Dashboard":"sync"}, body:JSON.stringify({ranges:ranges()})});
@@ -301,7 +321,7 @@ $("#sync").addEventListener("click", async () => {
   } catch (error) {
     message(error.message, true);
     try { await load(); } catch (loadError) { message(`${error.message} ${loadError.message}`, true); }
-  } finally { controls.forEach((control) => { control.disabled = false; }); }
+  } finally { updatePeriodControls(); }
 });
 setPreset(30);
-load().catch((error) => message(error.message, true));
+refresh();

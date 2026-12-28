@@ -1,7 +1,7 @@
 # Nightshift
 
-A private, self-hosted dashboard for Garmin sleep and overnight HRV. Compare any
-two date ranges, see nightly trends and sleep stages, and keep a local history.
+A private, self-hosted dashboard for Garmin sleep and overnight HRV. Compare two
+equal-length periods, see nightly trends and sleep stages, and keep a local history.
 Only sleep and HRV endpoints are requested; activity and other wellness data are
 not collected.
 
@@ -29,9 +29,11 @@ not collected.
    click **Sync from Garmin**. The first sync downloads both selected ranges;
    subsequent syncs refresh them. Sync is manual, not scheduled.
 
-The 7-, 30-, and 90-day buttons compare the latest period with the immediately
-preceding period. You can also choose two independent custom ranges of up to
-366 days each. Dates are the wake-up date in Garmin; use the same time zone on
+Choose 30 days, 90 days, or one year (365 days) for both periods. Initially,
+the latest period is compared with the immediately preceding period. Move either
+period independently using its arrows; each step spans the selected length.
+Changing the length resets both periods. Dates are inclusive and refer to the
+wake-up date in Garmin; use the same time zone on
 your server and Garmin account. Missing values are shown as `—` and excluded
 from averages. Stage bars are each stage's average divided by average total
 sleep; awake time is shown separately. Graphs align periods by their first day;
