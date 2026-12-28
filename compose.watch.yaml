@@ -2,7 +2,14 @@ services:
   sleep-dashboard:
     build:
       target: development
-    command: ["watchfiles", "--filter", "python", "python -u app.py", "/app/app.py"]
+    command: ['watchfiles', '--filter', 'python', 'python -u app.py', '/app/app.py']
+    ports:
+      - '${PORT:-8080}:8080'
+    environment:
+      GARMIN_PERSONAL_API_KEY: ${GARMIN_PERSONAL_API_KEY:-}
+      DATA_DIR: /data
+      PORT: 8080
+      TZ: ${TZ:-UTC}
     develop:
       watch:
         - action: sync
