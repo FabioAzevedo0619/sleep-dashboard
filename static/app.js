@@ -83,12 +83,25 @@ function renderMetrics() {
     icon.className = "metric-icon";
     icon.textContent = metric.icon;
     title.append(icon);
+    const currentAverage = average(data[0], metric.key);
+    const comparisonAverage = average(data[1], metric.key);
     const main = document.createElement("div");
     main.className = "metric-main";
-    main.textContent = format(average(data[0], metric.key), metric.key);
+    main.textContent = format(currentAverage, metric.key);
     const unit = document.createElement("small");
     unit.textContent = metric.unit;
     main.append(unit);
+    if (currentAverage !== null && comparisonAverage !== null) {
+      const direction = currentAverage > comparisonAverage ? "up" : currentAverage < comparisonAverage ? "down" : "steady";
+      const trend = document.createElement("span");
+      trend.className = `metric-trend trend-${direction}`;
+      trend.textContent = direction === "up" ? "↑" : direction === "down" ? "↓" : "→";
+      const trendLabel = direction === "steady" ? "Same as Period B" : `${direction === "up" ? "Higher" : "Lower"} than Period B`;
+      trend.setAttribute("role", "img");
+      trend.setAttribute("aria-label", trendLabel);
+      trend.title = trendLabel;
+      main.append(trend);
+    }
     const comparison = document.createElement("div");
     comparison.className = "metric-compare";
     comparison.append("Period B  ");
