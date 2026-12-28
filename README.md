@@ -34,7 +34,9 @@ preceding period. You can also choose two independent custom ranges of up to
 366 days each. Dates are the wake-up date in Garmin; use the same time zone on
 your server and Garmin account. Missing values are shown as `—` and excluded
 from averages. Stage bars are each stage's average divided by average total
-sleep; awake time is shown separately. Graphs align periods by their first day.
+sleep; awake time is shown separately. Graphs align periods by their first day;
+dashed lines bridge missing nights rather than implying recorded values. Hover,
+tap, or keyboard-focus a point to see its date and exact value.
 
 ## Privacy and persistence
 
@@ -80,6 +82,9 @@ export GARMIN_PERSONAL_API_KEY='your-key'
 python3 app.py
 python3 -m unittest discover -s tests -v
 ```
+
+For the chart tests, also run `node --test tests/test_chart.js` with Node.js 18
+or newer.
 
 By default the server listens on port 8080 and stores its SQLite database in
 `data/`. Set `PORT` or `DATA_DIR` to change those. For deployment, use Compose

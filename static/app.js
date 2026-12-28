@@ -153,42 +153,81 @@ function svgElement(name, attrs) {
 function renderChart(selected) {
   const svg = $("#chart");
   svg.replaceChildren();
+  const tooltip = $("#chart-tooltip");
+  tooltip.hidden = true;
   const key = $("#chart-metric").value;
+  const units = {sleep_seconds: "hours", score: "out of 100", hrv: "ms", heart_rate: "bpm"};
+  $("#chart-unit").textContent = `Values in ${units[key]}`;
   const lengths = selected.map((range) => Math.round((Date.parse(range.end) - Date.parse(range.start)) / MS_DAY) + 1);
-  const maxDays = Math.max(...lengths, 2);
-  const points = data.map((rows, index) => rows.filter((row) => typeof row[key] === "number").map((row) => ({
+  const maxDays = Math.max(...lengths, 1);
+  const points = data.map((rows, index) => rows.filter((row) => typeof row[key] === "number" && Number.isFinite(row[key])).map((row) => ({
     day: Math.round((Date.parse(row.date) - Date.parse(selected[index].start)) / MS_DAY),
+    date: row.date,
+    raw: row[key],
     value: key === "sleep_seconds" ? row[key] / 3600 : row[key],
-  })));
+  })).sort((a, b) => a.day - b.day));
   const all = points.flat().map((point) => point.value);
   $("#chart-empty").hidden = all.length > 0;
+  svg.setAttribute("aria-label", `${$("#chart-metric").selectedOptions[0].textContent} comparison, period A green and period B peach`);
   if (!all.length) return;
   let min = Math.min(...all), max = Math.max(...all);
   const padding = Math.max((max - min) * .15, key === "sleep_seconds" ? .5 : 1);
   min = Math.max(0, min - padding);
   max += padding;
+  const x = (day) => maxDays === 1 ? 334 : 48 + day / (maxDays - 1) * 572;
+  const y = (value) => 15 + (max - value) / (max - min) * 192;
   for (let i = 0; i <= 4; i++) {
-    const y = 15 + i * 48;
-    svg.append(svgElement("line", {x1: 38, x2: 630, y1: y, y2: y, class: "grid"}));
-    const label = svgElement("text", {x: 30, y: y + 3, "text-anchor": "end"});
-    label.textContent = (max - i * (max - min) / 4).toFixed(key === "sleep_seconds" ? 1 : 0);
+    const gridY = 15 + i * 48;
+    svg.append(svgElement("line", {x1: 48, x2: 620, y1: gridY, y2: gridY, class: "grid"}));
+    const label = svgElement("text", {x: 40, y: gridY + 3, "text-anchor": "end"});
+    label.textContent = (max - i * (max - min) / 4).toFixed(key === "sleep_seconds" || max - min < 4 ? 1 : 0);
+    svg.append(label);
+  }
+  const tickCount = Math.min(maxDays, 5);
+  for (let i = 0; i < tickCount; i++) {
+    const day = tickCount === 1 ? 0 : Math.round(i * (maxDays - 1) / (tickCount - 1));
+    const label = svgElement("text", {x: x(day), y: 229, "text-anchor": "middle"});
+    label.textContent = `Day ${day + 1}`;
     svg.append(label);
   }
   points.forEach((series, index) => {
     const color = index === 0 ? "#c0d9b2" : "#e5ad91";
-    let segment = [];
-    const draw = () => {
-      if (segment.length > 1) svg.append(svgElement("polyline", {points: segment.map((p) => `${p.x},${p.y}`).join(" "), stroke: color}));
-      segment.forEach((p) => svg.append(svgElement("circle", {cx:p.x, cy:p.y, r:2.8, fill:color})));
-      segment = [];
-    };
     series.forEach((point, i) => {
-      if (i && point.day - series[i - 1].day > 1) draw();
-      segment.push({x: 38 + point.day / (maxDays - 1) * 592, y: 15 + (max - point.value) / (max - min) * 192});
+      if (!i) return;
+      const previous = series[i - 1];
+      svg.append(svgElement("line", {x1:x(previous.day), y1:y(previous.value), x2:x(point.day), y2:y(point.value), stroke:color, class:point.day - previous.day > 1 ? "chart-line gap" : "chart-line"}));
     });
-    draw();
   });
-  svg.setAttribute("aria-label", `${$("#chart-metric").selectedOptions[0].textContent} comparison, period A green and period B peach`);
+  points.forEach((series, index) => {
+    const color = index === 0 ? "#c0d9b2" : "#e5ad91";
+    series.forEach((point) => {
+      const describe = (item, period) => {
+        const value = key === "sleep_seconds"
+          ? `${Math.floor(item.raw / 3600)}h ${String(Math.floor(item.raw / 60) % 60).padStart(2, "0")}m${item.raw % 60 ? ` ${item.raw % 60}s` : ""}`
+          : `${item.raw} ${units[key]}`;
+        return `Period ${period === 0 ? "A" : "B"} · Day ${item.day + 1} · ${item.date}: ${value}`;
+      };
+      const description = describe(point, index);
+      const other = points[1 - index].find((item) => item.day === point.day);
+      const circle = svgElement("circle", {cx:x(point.day), cy:y(point.value), r:5, fill:color, tabindex:0, role:"button", "aria-label":description, "aria-describedby":"chart-tooltip"});
+      const show = () => {
+        tooltip.textContent = description + (other ? `\n${describe(other, 1 - index)}` : "");
+        tooltip.hidden = false;
+        const chartRect = svg.parentElement.getBoundingClientRect();
+        const pointRect = circle.getBoundingClientRect();
+        const left = pointRect.left + pointRect.width / 2 - chartRect.left;
+        const top = pointRect.top - chartRect.top;
+        tooltip.style.left = `${Math.max(0, Math.min(left - tooltip.offsetWidth / 2, chartRect.width - tooltip.offsetWidth))}px`;
+        tooltip.style.top = `${Math.max(0, top - tooltip.offsetHeight - 10)}px`;
+      };
+      circle.addEventListener("mouseenter", show);
+      circle.addEventListener("focus", show);
+      circle.addEventListener("click", () => { circle.focus(); show(); });
+      circle.addEventListener("mouseleave", () => { if (document.activeElement !== circle) tooltip.hidden = true; });
+      circle.addEventListener("blur", () => { tooltip.hidden = true; });
+      svg.append(circle);
+    });
+  });
 }
 
 function renderTable() {

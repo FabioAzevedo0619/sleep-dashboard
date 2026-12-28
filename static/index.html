@@ -56,9 +56,9 @@
       <section class="lower-grid">
         <div class="card trend-card">
           <div class="section-top"><div><div class="eyebrow muted">NIGHT BY NIGHT</div><h2>See the patterns</h2></div><label class="sr-only" for="chart-metric">Chart metric</label><select id="chart-metric"><option value="sleep_seconds">Sleep duration</option><option value="score">Sleep score</option><option value="hrv">Overnight HRV</option><option value="heart_rate">Sleeping heart rate</option></select></div>
-          <p class="chart-description">Periods aligned by day, starting at day 1. Sleep duration is shown in hours.</p>
-          <div class="chart-wrap"><svg id="chart" viewBox="0 0 640 230" role="img" aria-label="Comparison chart"></svg><div id="chart-empty">Sync your Garmin data to see your trends.</div></div>
-          <div class="chart-labels"><span>DAY 1</span><span>END OF PERIOD</span></div>
+          <p class="chart-description">Periods align by day. Dashed lines bridge nights without data. Hover, tap, or focus a dot for its value.</p>
+          <div class="chart-legend legend"><span><i class="legend-dot a"></i> Period A</span><span><i class="legend-dot b"></i> Period B</span><span id="chart-unit"></span></div>
+          <div class="chart-wrap"><svg id="chart" viewBox="0 0 640 250" role="group" aria-label="Comparison chart"></svg><div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div><div id="chart-empty">No data for this metric in the selected periods.</div></div>
         </div>
         <div class="card stages-card">
           <div class="eyebrow muted">TIME WELL SPENT</div><h2>Sleep stages</h2>
