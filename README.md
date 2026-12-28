@@ -36,7 +36,9 @@ your server and Garmin account. Missing values are shown as `—` and excluded
 from averages. Stage bars are each stage's average divided by average total
 sleep; awake time is shown separately. Graphs align periods by their first day;
 dashed lines bridge missing nights rather than implying recorded values. Hover,
-tap, or keyboard-focus a point to see its date and exact value.
+tap, or keyboard-focus a marker to see its date and exact value. Period A uses
+green circles and period B uses peach squares; legends show the date ranges
+currently displayed.
 
 ## Privacy and persistence
 

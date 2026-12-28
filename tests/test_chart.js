@@ -19,23 +19,26 @@ function chart() {
       this.offsetHeight = 40;
     }
     setAttribute(key, value) { this.attributes[key] = String(value); }
-    append(child) { this.children.push(child); }
+    append(...children) { this.children.push(...children); }
     replaceChildren() { this.children = []; }
     addEventListener(name, callback) { this.listeners[name] = callback; }
     getBoundingClientRect() { return {left: 0, top: 100, width: 640}; }
   }
-  const elements = Object.fromEntries(["chart", "chart-tooltip", "chart-unit", "chart-empty", "chart-metric"].map(id => [id, new Element(id)]));
+  const elements = Object.fromEntries(["chart", "chart-tooltip", "chart-unit", "chart-empty", "chart-metric", "stages"].map(id => [id, new Element(id)]));
+  const rangeLabels = {".period-range-a": [new Element("a"), new Element("a")], ".period-range-b": [new Element("b"), new Element("b")]};
   elements.chart.parentElement = new Element("wrap");
   elements["chart-metric"].value = "sleep_seconds";
   elements["chart-metric"].selectedOptions = [{textContent: "Sleep duration"}];
   const document = {
     querySelector: selector => elements[selector.slice(1)],
+    querySelectorAll: selector => rangeLabels[selector],
+    createElement: name => new Element(name),
     createElementNS: (_namespace, name) => new Element(name),
   };
   const context = vm.createContext({document});
   const source = fs.readFileSync(path.join(__dirname, "../static/app.js"), "utf8");
   vm.runInContext(source.split("document.querySelectorAll('input[type=\"date\"]')")[0], context);
-  return {elements, run: code => vm.runInContext(code, context)};
+  return {elements, rangeLabels, run: code => vm.runInContext(code, context)};
 }
 
 test("chart distinguishes missing nights and shows both exact values", () => {
@@ -47,9 +50,28 @@ test("chart distinguishes missing nights and shows both exact values", () => {
   const lines = elements.chart.children.filter(child => child.name === "line" && child.attributes.class?.startsWith("chart-line"));
   assert.deepEqual(lines.map(line => line.attributes.class), ["chart-line", "chart-line gap"]);
   const point = elements.chart.children.find(child => child.name === "circle");
+  const comparisonPoint = elements.chart.children.find(child => child.name === "rect");
+  assert.match(comparisonPoint.attributes["aria-label"], /^Period B/);
   point.listeners.focus();
   assert.equal(elements["chart-tooltip"].hidden, false);
   assert.equal(elements["chart-tooltip"].textContent, "Period A · Day 1 · 2026-01-01: 8h 00m 59s\nPeriod B · Day 1 · 2025-12-01: 8h 00m 59s");
+});
+
+test("legends show displayed ranges and stages label each period", () => {
+  const {elements, rangeLabels, run} = chart();
+  run(`data = [
+    [{sleep_seconds:28800, deep_seconds:3600}],
+    [{sleep_seconds:25200, deep_seconds:1800}]
+  ]; renderStages();`);
+  const rows = elements.stages.children[0].children[1].children;
+  assert.equal(rows[0].children[0].textContent, "Period A");
+  assert.equal(rows[0].children[2].textContent, "1h 00m");
+  assert.equal(rows[1].children[0].textContent, "Period B");
+  assert.equal(rows[1].children[2].textContent, "0h 30m");
+  run(`renderMetrics = () => {}; renderStages = () => {}; renderChart = () => {}; renderTable = () => {};
+    render([{start:"2026-01-01", end:"2026-01-07"}, {start:"2025-12-01", end:"2025-12-07"}]);`);
+  assert.equal(rangeLabels[".period-range-a"][0].textContent, "(2026-01-01 – 2026-01-07)");
+  assert.equal(rangeLabels[".period-range-b"][1].textContent, "(2025-12-01 – 2025-12-07)");
 });
 
 test("single-day and empty charts render correctly", () => {

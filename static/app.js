@@ -108,7 +108,10 @@ function renderMetrics() {
     const value = document.createElement("strong");
     value.textContent = format(average(data[1], metric.key), metric.key) + (metric.unit ? ` ${metric.unit}` : "");
     comparison.append(value);
-    card.append(title, main, comparison);
+    const currentLabel = document.createElement("div");
+    currentLabel.className = "metric-period";
+    currentLabel.textContent = "Period A";
+    card.append(title, currentLabel, main, comparison);
     container.append(card);
   }
 }
@@ -124,12 +127,15 @@ function renderStages() {
     header.className = "stage-label";
     const name = document.createElement("span");
     name.textContent = label;
-    const numbers = document.createElement("span");
-    numbers.textContent = `${format(values[0], key)}  /  ${format(values[1], key)}`;
-    header.append(name, numbers);
+    header.append(name);
     const bars = document.createElement("div");
     bars.className = "bars";
     values.forEach((value, index) => {
+      const row = document.createElement("div");
+      row.className = "stage-row";
+      const period = document.createElement("span");
+      period.className = `stage-period period-${index === 0 ? "a" : "b"}`;
+      period.textContent = `Period ${index === 0 ? "A" : "B"}`;
       const bar = document.createElement("div");
       bar.className = "bar";
       const fill = document.createElement("i");
@@ -137,7 +143,11 @@ function renderStages() {
       fill.style.width = value !== null && total ? `${Math.min(100, 100 * value / total)}%` : "0";
       fill.style.background = index === 0 ? "var(--green)" : "var(--peach)";
       bar.append(fill);
-      bars.append(bar);
+      const valueLabel = document.createElement("span");
+      valueLabel.className = "stage-value";
+      valueLabel.textContent = format(value, key);
+      row.append(period, bar, valueLabel);
+      bars.append(row);
     });
     stage.append(header, bars);
     container.append(stage);
@@ -168,7 +178,7 @@ function renderChart(selected) {
   })).sort((a, b) => a.day - b.day));
   const all = points.flat().map((point) => point.value);
   $("#chart-empty").hidden = all.length > 0;
-  svg.setAttribute("aria-label", `${$("#chart-metric").selectedOptions[0].textContent} comparison, period A green and period B peach`);
+  svg.setAttribute("aria-label", `${$("#chart-metric").selectedOptions[0].textContent} comparison, period A green circles and period B peach squares`);
   if (!all.length) return;
   let min = Math.min(...all), max = Math.max(...all);
   const padding = Math.max((max - min) * .15, key === "sleep_seconds" ? .5 : 1);
@@ -209,23 +219,26 @@ function renderChart(selected) {
       };
       const description = describe(point, index);
       const other = points[1 - index].find((item) => item.day === point.day);
-      const circle = svgElement("circle", {cx:x(point.day), cy:y(point.value), r:5, fill:color, tabindex:0, role:"button", "aria-label":description, "aria-describedby":"chart-tooltip"});
+      const marker = index === 0
+        ? svgElement("circle", {cx:x(point.day), cy:y(point.value), r:5})
+        : svgElement("rect", {x:x(point.day) - 5, y:y(point.value) - 5, width:10, height:10});
+      Object.entries({fill:color, class:"chart-marker", tabindex:0, role:"button", "aria-label":description, "aria-describedby":"chart-tooltip"}).forEach(([key, value]) => marker.setAttribute(key, value));
       const show = () => {
         tooltip.textContent = description + (other ? `\n${describe(other, 1 - index)}` : "");
         tooltip.hidden = false;
         const chartRect = svg.parentElement.getBoundingClientRect();
-        const pointRect = circle.getBoundingClientRect();
+        const pointRect = marker.getBoundingClientRect();
         const left = pointRect.left + pointRect.width / 2 - chartRect.left;
         const top = pointRect.top - chartRect.top;
         tooltip.style.left = `${Math.max(0, Math.min(left - tooltip.offsetWidth / 2, chartRect.width - tooltip.offsetWidth))}px`;
         tooltip.style.top = `${Math.max(0, top - tooltip.offsetHeight - 10)}px`;
       };
-      circle.addEventListener("mouseenter", show);
-      circle.addEventListener("focus", show);
-      circle.addEventListener("click", () => { circle.focus(); show(); });
-      circle.addEventListener("mouseleave", () => { if (document.activeElement !== circle) tooltip.hidden = true; });
-      circle.addEventListener("blur", () => { tooltip.hidden = true; });
-      svg.append(circle);
+      marker.addEventListener("mouseenter", show);
+      marker.addEventListener("focus", show);
+      marker.addEventListener("click", () => { marker.focus(); show(); });
+      marker.addEventListener("mouseleave", () => { if (document.activeElement !== marker) tooltip.hidden = true; });
+      marker.addEventListener("blur", () => { tooltip.hidden = true; });
+      svg.append(marker);
     });
   });
 }
@@ -252,6 +265,11 @@ function renderTable() {
 }
 
 function render(selected) {
+  selected.forEach((range, index) => {
+    document.querySelectorAll(`.period-range-${index === 0 ? "a" : "b"}`).forEach((element) => {
+      element.textContent = `(${range.start} – ${range.end})`;
+    });
+  });
   renderMetrics();
   renderStages();
   renderChart(selected);

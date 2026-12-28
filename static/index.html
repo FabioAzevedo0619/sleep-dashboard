@@ -36,10 +36,10 @@
         </div>
         <form id="ranges">
           <div class="range-grid">
-            <fieldset><legend><span class="legend-dot a"></span> PERIOD A <span>Current</span></legend>
+            <fieldset class="range-a"><legend><span class="legend-dot a"></span> PERIOD A</legend>
               <div class="date-fields"><label>From<input type="date" id="a-start" required></label><span class="date-arrow">→</span><label>To<input type="date" id="a-end" required></label></div>
             </fieldset>
-            <fieldset><legend><span class="legend-dot b"></span> PERIOD B <span>Comparison</span></legend>
+            <fieldset class="range-b"><legend><span class="legend-dot b"></span> PERIOD B</legend>
               <div class="date-fields"><label>From<input type="date" id="b-start" required></label><span class="date-arrow">→</span><label>To<input type="date" id="b-end" required></label></div>
             </fieldset>
           </div>
@@ -49,20 +49,21 @@
       </section>
 
       <section class="overview">
-        <div class="section-top overview-heading"><div><div class="eyebrow muted">THE BIG PICTURE</div><h2>How you’re sleeping</h2></div><div class="legend"><span><i class="legend-dot a"></i> Period A</span><span><i class="legend-dot b"></i> Period B</span></div></div>
+        <div class="section-top overview-heading"><div><div class="eyebrow muted">THE BIG PICTURE</div><h2>How you’re sleeping</h2></div><div class="legend"><span><i class="legend-dot a"></i> Period A <span class="period-range-a"></span></span><span><i class="legend-dot b"></i> Period B <span class="period-range-b"></span></span></div></div>
         <div id="metrics" class="metrics"></div>
       </section>
 
       <section class="lower-grid">
         <div class="card trend-card">
           <div class="section-top"><div><div class="eyebrow muted">NIGHT BY NIGHT</div><h2>See the patterns</h2></div><label class="sr-only" for="chart-metric">Chart metric</label><select id="chart-metric"><option value="sleep_seconds">Sleep duration</option><option value="score">Sleep score</option><option value="hrv">Overnight HRV</option><option value="heart_rate">Sleeping heart rate</option></select></div>
-          <p class="chart-description">Periods align by day. Dashed lines bridge nights without data. Hover, tap, or focus a dot for its value.</p>
-          <div class="chart-legend legend"><span><i class="legend-dot a"></i> Period A</span><span><i class="legend-dot b"></i> Period B</span><span id="chart-unit"></span></div>
+          <p class="chart-description">Periods align by day. Dashed lines bridge nights without data. Hover, tap, or focus a marker for its value.</p>
+          <div class="chart-legend legend"><span><i class="legend-dot a"></i> Period A <span class="period-range-a"></span></span><span><i class="legend-dot b"></i> Period B <span class="period-range-b"></span></span><span id="chart-unit"></span></div>
           <div class="chart-wrap"><svg id="chart" viewBox="0 0 640 250" role="group" aria-label="Comparison chart"></svg><div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div><div id="chart-empty">No data for this metric in the selected periods.</div></div>
         </div>
         <div class="card stages-card">
           <div class="eyebrow muted">TIME WELL SPENT</div><h2>Sleep stages</h2>
           <p class="chart-description">Average per recorded night.</p>
+          <div class="chart-legend legend"><span><i class="legend-dot a"></i> Period A <span class="period-range-a"></span></span><span><i class="legend-dot b"></i> Period B <span class="period-range-b"></span></span></div>
           <div id="stages"></div>
           <p class="stage-note">Stage estimates are provided by Garmin and may not add up exactly to total sleep time.</p>
         </div>
