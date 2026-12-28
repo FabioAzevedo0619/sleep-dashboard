@@ -1,0 +1,16 @@
+services:
+  sleep-dashboard:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      GARMIN_PERSONAL_API_KEY: ${GARMIN_PERSONAL_API_KEY:-}
+      DATA_DIR: /data
+      PORT: 8080
+      TZ: ${TZ:-UTC}
+    volumes:
+      - sleep-data:/data
+
+volumes:
+  sleep-data:
