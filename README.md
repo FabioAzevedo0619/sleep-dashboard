@@ -30,9 +30,10 @@ not collected.
    subsequent syncs refresh them. Sync is manual, not scheduled.
 
 Choose 30 days, 90 days, or one year (365 days) for both periods. Initially,
-the latest period is compared with the immediately preceding period. Move either
-period independently using its arrows; each step spans the selected length.
-Changing the length resets both periods. Dates are inclusive and refer to the
+the latest period is compared with the immediately preceding period. Use the
+arrows to move in steps of the selected length. Period B always comes before
+Period A, and moves back automatically if Period A catches up to it. Changing
+the length resets both periods. Dates are inclusive and refer to the
 wake-up date in Garmin; use the same time zone on
 your server and Garmin account. Missing values are shown as `—` and excluded
 from averages. Stage bars are each stage's average divided by average total

@@ -94,7 +94,21 @@ test("period ranges use whole fixed-length steps across years and leap days", ()
     [365, [{start:"2023-03-03", end:"2024-03-01"}, {start:"2022-03-03", end:"2023-03-02"}]],
   ]) {
     assert.deepEqual(JSON.parse(run(`periodDays = ${days}; periodOffsets = [0, 1]; JSON.stringify(ranges())`)), expected);
-    const stepped = JSON.parse(run(`periodOffsets = [1, 0]; JSON.stringify(ranges())`));
-    assert.deepEqual(stepped, [expected[1], expected[0]]);
+    const stepped = JSON.parse(run(`movePeriod(0, 1); JSON.stringify(ranges())`));
+    assert.deepEqual(stepped[0], expected[1]);
+    assert.ok(stepped[1].end < stepped[0].start);
   }
+});
+
+test("period B stays before A when either period moves", () => {
+  const {run} = chart();
+  const offsets = () => JSON.parse(run("JSON.stringify(periodOffsets)"));
+  run("movePeriod(0, 1)");
+  assert.deepEqual(offsets(), [1, 2]);
+  run("movePeriod(1, 1); movePeriod(1, 1); movePeriod(0, 1)");
+  assert.deepEqual(offsets(), [2, 4]);
+  run("movePeriod(1, -1); movePeriod(1, -1)");
+  assert.deepEqual(offsets(), [2, 3]);
+  run("movePeriod(0, -1)");
+  assert.deepEqual(offsets(), [1, 3]);
 });

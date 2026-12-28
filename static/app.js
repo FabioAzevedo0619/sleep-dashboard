@@ -24,6 +24,12 @@ function ranges() {
   });
 }
 
+function movePeriod(index, direction) {
+  const earliestOffset = index === 0 ? 0 : periodOffsets[0] + 1;
+  periodOffsets[index] = Math.max(earliestOffset, periodOffsets[index] + direction);
+  if (index === 0) periodOffsets[1] = Math.max(periodOffsets[1], periodOffsets[0] + 1);
+}
+
 function updatePeriodControls(busy = false) {
   const dateFormat = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
   ranges().forEach((range, index) => {
@@ -38,7 +44,9 @@ function updatePeriodControls(busy = false) {
     button.disabled = busy;
   });
   document.querySelectorAll(".period-step").forEach((button) => {
-    button.disabled = busy || (Number(button.dataset.direction) === -1 && periodOffsets[Number(button.dataset.period)] === 0);
+    const index = Number(button.dataset.period);
+    const earliestOffset = index === 0 ? 0 : periodOffsets[0] + 1;
+    button.disabled = busy || (Number(button.dataset.direction) === -1 && periodOffsets[index] === earliestOffset);
   });
   $("#sync").disabled = busy;
 }
@@ -306,8 +314,7 @@ document.querySelectorAll(".preset").forEach((button) => button.addEventListener
   await refresh();
 }));
 document.querySelectorAll(".period-step").forEach((button) => button.addEventListener("click", async () => {
-  const index = Number(button.dataset.period);
-  periodOffsets[index] += Number(button.dataset.direction);
+  movePeriod(Number(button.dataset.period), Number(button.dataset.direction));
   await refresh();
 }));
 $("#chart-metric").addEventListener("change", () => { if (displayedRanges) renderChart(displayedRanges); });
