@@ -59,6 +59,22 @@ your device and account. This is an informational tool, not medical advice.
 
 Python 3.12+ is sufficient; there are no Python dependencies.
 
+For development in Docker, use Compose Watch (Docker Compose 2.32 or newer):
+
+```sh
+docker compose -f compose.yaml -f compose.watch.yaml up --build --watch
+```
+
+Keep the command running while editing. Changes in `static/` are synced into
+the container; refresh the browser to see them. Changes to `app.py` are synced
+and automatically reload the Python server without restarting the container.
+Stop watching with Ctrl+C. Changes to the Dockerfile or development dependencies
+require running the command again with `--build`. The usual data volume is
+preserved. To return to the deployment configuration, run
+`docker compose up -d --build`.
+
+To run and test locally without Docker:
+
 ```sh
 export GARMIN_PERSONAL_API_KEY='your-key'
 python3 app.py

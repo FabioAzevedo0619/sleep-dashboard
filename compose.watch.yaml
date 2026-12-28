@@ -1,0 +1,15 @@
+services:
+  sleep-dashboard:
+    build:
+      target: development
+    command: ["watchfiles", "--filter", "python", "python -u app.py", "/app/app.py"]
+    develop:
+      watch:
+        - action: sync
+          path: ./app.py
+          target: /app/app.py
+          initial_sync: true
+        - action: sync
+          path: ./static
+          target: /app/static
+          initial_sync: true

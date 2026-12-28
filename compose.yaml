@@ -1,6 +1,8 @@
 services:
   sleep-dashboard:
-    build: .
+    build:
+      context: .
+      target: runtime
     restart: unless-stopped
     ports:
       - "${PORT:-8080}:8080"
